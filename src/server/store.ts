@@ -3,7 +3,13 @@ import type {
   RequestPage,
   RequestView,
 } from "@/domain/request-list";
-import type { Provider, RequestStatus, ServiceRequest } from "@/domain/types";
+import type {
+  Coordinates,
+  Provider,
+  RequestStatus,
+  ServiceRequest,
+} from "@/domain/types";
+import { EventBus } from "./event-bus";
 import { queryRequests } from "./query-requests";
 import { createSeedData } from "./seed";
 
@@ -11,10 +17,15 @@ export type CancelResult =
   | { ok: true; request: RequestView }
   | { ok: false; reason: "not_found" | "not_pending" };
 
-/** In-memory data source shared by the mock API and the event simulator. */
+/**
+ * In-memory data source shared by the mock API and the event simulator.
+ * Every change publishes an event, so the API and the live stream always agree.
+ */
 export class Store {
+  readonly events = new EventBus();
   private readonly providers: Map<string, Provider>;
   private readonly requests: Map<string, ServiceRequest>;
+  private eventCount = 0;
 
   constructor(private readonly clock: () => Date = () => new Date()) {
     const seed = createSeedData(clock());
@@ -29,6 +40,11 @@ export class Store {
   listRequests(query: RequestListQuery): RequestPage {
     const views = [...this.requests.values()].map((item) => this.toView(item));
     return queryRequests(views, query);
+  }
+
+  /** In id order. */
+  listRequestsByStatus(status: RequestStatus): ServiceRequest[] {
+    return [...this.requests.values()].filter((item) => item.status === status);
   }
 
   getRequest(id: string): RequestView | null {
@@ -54,6 +70,24 @@ export class Store {
     };
   }
 
+  acceptRequest(request: ServiceRequest, provider: Provider): void {
+    this.saveProvider(provider, { status: "busy" });
+    this.saveRequest(request, { status: "accepted", providerId: provider.id });
+  }
+
+  completeRequest(request: ServiceRequest): void {
+    const provider = this.providers.get(request.providerId ?? "");
+    if (provider) this.saveProvider(provider, { status: "available" });
+    this.saveRequest(request, { status: "completed" });
+  }
+
+  moveProvider(provider: Provider, location: Coordinates): void {
+    this.saveProvider(provider, {
+      location,
+      locationUpdatedAt: this.clock().toISOString(),
+    });
+  }
+
   /** Every request change goes through here, so version and updatedAt stay correct. */
   private saveRequest(
     request: ServiceRequest,
@@ -66,7 +100,46 @@ export class Store {
       version: request.version + 1,
     };
     this.requests.set(updated.id, updated);
-    return this.toView(updated);
+
+    const view = this.toView(updated);
+    const { status, providerId, providerName, updatedAt } = view;
+    this.events.publish({
+      ...this.createEventBase(updated),
+      type: "request.updated",
+      changes: { status, providerId, providerName, updatedAt },
+    });
+    return view;
+  }
+
+  private saveProvider(
+    provider: Provider,
+    changes: Partial<
+      Pick<Provider, "status" | "location" | "locationUpdatedAt">
+    >,
+  ): void {
+    const updated: Provider = {
+      ...provider,
+      ...changes,
+      version: provider.version + 1,
+    };
+    this.providers.set(updated.id, updated);
+
+    const { status, location, locationUpdatedAt } = updated;
+    this.events.publish({
+      ...this.createEventBase(updated),
+      type: "provider.updated",
+      changes: { status, location, locationUpdatedAt },
+    });
+  }
+
+  private createEventBase(entity: { id: string; version: number }) {
+    this.eventCount += 1;
+    return {
+      eventId: `EVT-${this.eventCount}`,
+      entityId: entity.id,
+      version: entity.version,
+      occurredAt: this.clock().toISOString(),
+    };
   }
 
   private toView(request: ServiceRequest): RequestView {
