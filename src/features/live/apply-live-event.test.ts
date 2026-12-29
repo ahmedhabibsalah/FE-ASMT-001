@@ -7,10 +7,11 @@ import {
   toRequestListParams,
 } from "@/domain/request-list-params";
 import type { RequestListResponse, RequestView } from "@/domain/request-list";
+import { PROVIDERS_KEY } from "@/features/providers/use-providers";
 import { requestDetailsKey } from "@/features/requests/use-request-details";
 import { createQueryClient } from "@/lib/query-client";
 import { Store } from "@/server/store";
-import { applyLiveEvent, PROVIDERS_KEY } from "./apply-live-event";
+import { applyLiveEvent } from "./apply-live-event";
 import { EventFilter } from "./event-filter";
 
 const LIST_KEY = ["requests", "list", toRequestListParams(DEFAULT_LIST_QUERY)];

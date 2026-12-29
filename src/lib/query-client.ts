@@ -22,7 +22,11 @@ export function createQueryClient(onSessionExpired: () => void): QueryClient {
     queryCache: new QueryCache({ onError: handleError }),
     mutationCache: new MutationCache({ onError: handleError }),
     defaultOptions: {
+      // By default, calls made offline are paused and sent later. An operator should
+      // see the failure instead, and a cancellation must never run by surprise.
+      mutations: { networkMode: "always" },
       queries: {
+        networkMode: "always",
         staleTime: 30_000,
         retry: (failureCount, error) =>
           isTemporary(error) && failureCount < MAX_RETRIES,

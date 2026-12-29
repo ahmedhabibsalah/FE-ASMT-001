@@ -7,9 +7,9 @@ import {
 } from "@/domain/live-event";
 import type { ProviderListResponse } from "@/domain/provider-list";
 import type { RequestListResponse, RequestView } from "@/domain/request-list";
+import { PROVIDERS_KEY } from "@/features/providers/use-providers";
 import { requestDetailsKey } from "@/features/requests/use-request-details";
 
-export const PROVIDERS_KEY = ["providers"] as const;
 const REQUEST_LISTS_KEY = ["requests", "list"] as const;
 
 /** Updates the one matching item and leaves every other object as it is. */
@@ -59,6 +59,12 @@ function applyProviderEvent(client: QueryClient, event: ProviderUpdatedEvent) {
     (list) => list && { ...list, items: updateItem(list.items, event) },
   );
   refetchIfLoading(client, PROVIDERS_KEY);
+}
+
+/** Replaces everything with the API's current state, after any gap in the stream. */
+export function resynchronize(client: QueryClient): void {
+  refetch(client, ["requests"]);
+  refetch(client, PROVIDERS_KEY);
 }
 
 export function applyLiveEvent(client: QueryClient, event: LiveEvent): void {
