@@ -3,9 +3,13 @@ import type { SessionInfo } from "@/domain/auth";
 import { ApiError } from "./api-route";
 import { getSessionStore, SESSION_COOKIE } from "./sessions";
 
-export function requireSession(request: NextRequest): SessionInfo {
+export function getSession(request: NextRequest): SessionInfo | null {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
-  const session = token ? getSessionStore().get(token) : null;
+  return token ? getSessionStore().get(token) : null;
+}
+
+export function requireSession(request: NextRequest): SessionInfo {
+  const session = getSession(request);
   if (!session) {
     throw new ApiError("unauthenticated", "Sign in to continue.");
   }
