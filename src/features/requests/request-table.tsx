@@ -6,6 +6,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table";
+import Link from "next/link";
 import {
   REQUEST_SORT_FIELDS,
   type RequestListQuery,
@@ -18,7 +19,17 @@ const features = tableFeatures({ rowSortingFeature });
 const helper = createColumnHelper<typeof features, RequestView>();
 
 const columns = helper.columns([
-  helper.accessor("id", { header: "Request ID" }),
+  helper.accessor("id", {
+    header: "Request ID",
+    cell: (info) => (
+      <Link
+        href={`/requests/${info.getValue()}`}
+        className="font-medium text-blue-700 underline-offset-2 hover:underline"
+      >
+        {info.getValue()}
+      </Link>
+    ),
+  }),
   helper.accessor("customerName", { header: "Customer" }),
   helper.accessor("providerName", {
     header: "Provider",

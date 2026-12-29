@@ -4,6 +4,7 @@ const VARIANTS = {
   primary: "bg-blue-700 text-white enabled:hover:bg-blue-800",
   secondary:
     "border border-slate-300 bg-white text-slate-800 enabled:hover:bg-slate-100",
+  danger: "bg-red-700 text-white enabled:hover:bg-red-800",
 };
 
 interface ButtonProps extends ComponentProps<"button"> {
