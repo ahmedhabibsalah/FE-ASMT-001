@@ -1,5 +1,5 @@
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { RequestListQuery } from "@/domain/request-list";
 import {
   DEFAULT_LIST_QUERY,
@@ -17,19 +17,20 @@ export function useListQueryState() {
     return parsed.success ? parsed.data : DEFAULT_LIST_QUERY;
   });
 
-  useEffect(() => {
-    const params = toRequestListParams(query);
+  /** Goes back to page 1 unless the change itself sets a page. */
+  function updateQuery(changes: Partial<RequestListQuery>) {
+    const nextQuery = { ...query, page: 1, ...changes };
+    setQuery(nextQuery);
+
+    // Don't move this to an effect. Running it while the page loads overwrites
+    // the history entry that Next.js needs for the Back button.
+    const params = toRequestListParams(nextQuery);
     const { pathname } = window.location;
     window.history.replaceState(
       null,
       "",
       params ? `${pathname}?${params}` : pathname,
     );
-  }, [query]);
-
-  /** Goes back to page 1 unless the change itself sets a page. */
-  function updateQuery(changes: Partial<RequestListQuery>) {
-    setQuery((current) => ({ ...current, page: 1, ...changes }));
   }
 
   return { query, updateQuery };
