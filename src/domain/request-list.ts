@@ -32,3 +32,7 @@ export interface RequestPage {
   totalItems: number;
   totalPages: number;
 }
+export interface RequestListResponse extends RequestPage {
+  /** Totals for all requests, whatever filters are applied to the list. */
+  counts: Record<RequestStatus, number>;
+}
